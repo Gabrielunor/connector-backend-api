@@ -1,0 +1,43 @@
+{
+  "version": "1.0",
+  "id": "omdb",
+  "name": "OMDb API",
+  "runtime": {
+    "baseUrl": "https://www.omdbapi.com",
+    "defaultHeaders": [
+      { "name": "Accept", "value": "application/json" }
+    ],
+    "policies": {
+      "timeoutMs": 5000,
+      "retry": { "maxAttempts": 2, "backoffMs": 200 },
+      "rateLimit": { "permitsPerSecond": 10 }
+    }
+  },
+  "auth": {
+    "type": "none"
+  },
+  "operations": [
+    {
+      "id": "buscarFilme",
+      "request": {
+        "method": "GET",
+        "url": "/",
+        "query": {
+          "i": "{{ input.imdbId }}",
+          "apikey": "{{ secrets.apikey }}"
+        }
+      },
+      "response": {
+        "extract": "$",
+        "map": {
+          "titulo": "$.Title",
+          "ano": "$.Year",
+          "diretor": "$.Director",
+          "genero": "$.Genre",
+          "nota": "$.imdbRating",
+          "poster": "$.Poster"
+        }
+      }
+    }
+  ]
+}

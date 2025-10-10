@@ -1,0 +1,55 @@
+{
+  "version": "1.0",
+  "id": "omdb-search",
+  "name": "OMDb Search API",
+  "runtime": {
+    "baseUrl": "https://www.omdbapi.com",
+    "defaultHeaders": [
+      { "name": "Accept", "value": "application/json" }
+    ],
+    "policies": {
+      "timeoutMs": 8000,
+      "retry": { "maxAttempts": 3, "backoffMs": 200 },
+      "rateLimit": { "permitsPerSecond": 5 }
+    }
+  },
+  "auth": {
+    "type": "none"
+  },
+  "operations": [
+    {
+      "id": "buscarFilmes",
+      "request": {
+        "method": "GET",
+        "url": "/",
+        "query": {
+          "apikey": "{{ secrets.apikey }}",
+          "s": "{{ input.termo }}",
+          "page": "{{ input.pagina }}"
+        }
+      },
+      "response": {
+        "map": {
+          "search": {
+            "extract": "$.Search[*]",
+            "map": {
+              "titulo": "$.Title",
+              "ano": "$.Year",
+              "tipo": "$.Type",
+              "poster": "$.Poster",
+              "imdbId": "$.imdbID"
+            }
+          },
+          "totalResults": "$.totalResults",
+          "response": "$.Response"
+        }
+      },
+      "pagination": {
+        "type": "page",
+        "param": "page",
+        "totalPath": "$.totalResults",
+        "statusPath": "$.Response"
+      }
+    }
+  ]
+}
