@@ -140,23 +140,101 @@ public class JsonPathUtil {
                 String targetField = entry.getKey();
                 Object expressionObj = entry.getValue();
 
-                if (expressionObj instanceof String expression && !expression.isBlank()) {
-                    Object value;
-                    try {
-                        value = context.read(expression);
-                    } catch (PathNotFoundException e) {
-                        value = null;
-                    }
-                    result.put(targetField, convertValue(value));
-                } else {
-                    result.put(targetField, expressionObj);
-                }
+                result.put(targetField, resolveMappingValue(context, expressionObj));
             }
 
             return result;
         } catch (Exception e) {
             throw new RuntimeException("Failed to apply response mapping", e);
         }
+    }
+
+    private static Object resolveMappingValue(DocumentContext context, Object mappingDefinition) {
+        if (mappingDefinition instanceof String expression) {
+            if (expression.isBlank()) {
+                return null;
+            }
+
+            Object value = readPath(context, expression);
+            return convertValue(value);
+        }
+
+        if (mappingDefinition instanceof Map<?, ?> rawMap) {
+            Map<String, Object> normalized = normalizeMap(rawMap);
+
+            if (normalized.containsKey("extract")) {
+                String nestedExtract = toStringOrNull(normalized.get("extract"));
+                Map<String, Object> nestedMapping = normalizeMap(normalized.get("map"));
+
+                Object extracted = nestedExtract != null && !nestedExtract.isBlank()
+                        ? readPath(context, nestedExtract)
+                        : context.json();
+
+                if (nestedMapping != null && !nestedMapping.isEmpty()) {
+                    return applyNestedMapping(extracted, nestedMapping);
+                }
+
+                return convertValue(extracted);
+            }
+
+            Map<String, Object> nestedResult = new LinkedHashMap<>();
+            for (Map.Entry<String, Object> entry : normalized.entrySet()) {
+                nestedResult.put(entry.getKey(), resolveMappingValue(context, entry.getValue()));
+            }
+            return nestedResult;
+        }
+
+        if (mappingDefinition instanceof List<?> list) {
+            List<Object> resolved = new ArrayList<>(list.size());
+            for (Object element : list) {
+                resolved.add(resolveMappingValue(context, element));
+            }
+            return resolved;
+        }
+
+        return mappingDefinition;
+    }
+
+    private static Object applyNestedMapping(Object extracted, Map<String, Object> nestedMapping) {
+        if (extracted == null) {
+            return null;
+        }
+
+        if (extracted instanceof List<?> list) {
+            List<Object> result = new ArrayList<>(list.size());
+            for (Object element : list) {
+                result.add(applyMapping(element, nestedMapping));
+            }
+            return result;
+        }
+
+        return applyMapping(extracted, nestedMapping);
+    }
+
+    private static Object readPath(DocumentContext context, String expression) {
+        try {
+            return context.read(expression);
+        } catch (PathNotFoundException e) {
+            return null;
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> normalizeMap(Object value) {
+        if (!(value instanceof Map<?, ?> map)) {
+            return null;
+        }
+
+        Map<String, Object> normalized = new LinkedHashMap<>();
+        for (Map.Entry<?, ?> entry : map.entrySet()) {
+            String key = entry.getKey() != null ? entry.getKey().toString() : null;
+            normalized.put(key, entry.getValue());
+        }
+        return normalized;
+    }
+
+    private static String toStringOrNull(Object value) {
+        return value != null ? value.toString() : null;
     }
 
     private static DocumentContext toDocumentContext(Object item) throws Exception {
