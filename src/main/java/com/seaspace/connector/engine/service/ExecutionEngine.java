@@ -25,16 +25,13 @@ public class ExecutionEngine {
                         new HttpStep(webClient)
                                 .call(op, config.getRuntime().getBaseUrl(), token, queryParams, body)
                                 .flatMapMany(resp -> {
-                                    Flux<Map<String, Object>> extracted = JsonPathUtil.extractAsFlux(
-                                            resp,
-                                            responseMapping != null ? responseMapping.getExtract() : null
-                                    );
+                                    String extractPath = responseMapping != null ? responseMapping.getExtract() : null;
 
                                     if (responseMapping != null && responseMapping.getMap() != null && !responseMapping.getMap().isEmpty()) {
-                                        return extracted.map(item -> JsonPathUtil.applyMapping(item, responseMapping.getMap()));
+                                        return JsonPathUtil.extractAndMap(resp, extractPath, responseMapping.getMap());
                                     }
 
-                                    return extracted;
+                                    return JsonPathUtil.extractAsFlux(resp, extractPath);
                                 })
                 );
     }
