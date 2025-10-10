@@ -6,7 +6,6 @@ import com.seaspace.connector.engine.model.ResponseMapping;
 import com.seaspace.connector.engine.util.JsonPathUtil;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
-import org.springframework.web.reactive.function.client.WebClient.Builder;
 import reactor.core.publisher.Flux;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -16,11 +15,7 @@ import java.util.Map;
 public class ExecutionEngine {
     private final WebClient webClient;
 
-    public ExecutionEngine(Builder builder) {
-        this(builder.build());
-    }
-
-    ExecutionEngine(WebClient webClient) {
+    public ExecutionEngine(WebClient webClient) {
         this.webClient = webClient;
     }
 
