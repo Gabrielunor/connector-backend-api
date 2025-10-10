@@ -127,6 +127,44 @@ class HttpStepTest {
         assertThat(capture.request.headers().getFirst("X-Token")).isEqualTo("jwt-123");
     }
 
+    @Test
+    void shouldRespectCustomAuthorizationHeader() {
+        var capture = new CapturedRequest();
+
+        ExchangeFunction exchangeFunction = request -> {
+            capture.request = request;
+            return Mono.just(ClientResponse.create(HttpStatus.OK)
+                    .header("Content-Type", "application/json")
+                    .body("{}")
+                    .build());
+        };
+
+        WebClient client = WebClient.builder().exchangeFunction(exchangeFunction).build();
+        HttpStep step = new HttpStep(client);
+
+        Operation op = new Operation();
+        RequestConfig config = new RequestConfig();
+        config.setMethod(HttpMethod.GET);
+        config.setUrl("/score/bet/v1");
+
+        HeaderItem authorization = new HeaderItem();
+        authorization.setName("Authorization");
+        authorization.setValue("Token {{ auth.token }}");
+        config.setHeaders(List.of(authorization));
+        op.setRequest(config);
+
+        Map<String, Object> context = Map.of(
+                "auth", Map.of("token", "abc-123")
+        );
+
+        StepVerifier.create(step.call(op, "https://platform.datarisk.io/api", "abc-123", context))
+                .expectNext("{}")
+                .verifyComplete();
+
+        assertThat(capture.request.headers().get("Authorization"))
+                .containsExactly("Token abc-123");
+    }
+
     private String extractBody(ClientRequest request) {
         MockClientHttpRequest mock = new MockClientHttpRequest(request.method(), request.url());
         BodyInserter.Context context = new BodyInserter.Context() {

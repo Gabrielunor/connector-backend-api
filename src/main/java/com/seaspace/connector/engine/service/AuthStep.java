@@ -10,6 +10,8 @@ import com.seaspace.connector.engine.util.TemplateUtil;
 import com.jayway.jsonpath.Configuration;
 import com.jayway.jsonpath.JsonPath;
 import com.jayway.jsonpath.PathNotFoundException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.BodyInserters;
@@ -24,6 +26,7 @@ import java.util.stream.Collectors;
 
 @Service
 public class AuthStep {
+    private static final Logger log = LoggerFactory.getLogger(AuthStep.class);
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private final WebClient client;
 
@@ -42,23 +45,22 @@ public class AuthStep {
         }
 
         RequestConfig request = auth.getRequest();
+        HttpMethod method = resolveMethod(request);
         String url = buildUrl(config.getRuntime().getBaseUrl(), request, context);
+        Map<String, String> headers = resolveHeaders(request.getHeaders(), context);
+        Object resolvedBody = resolveBody(request, context);
 
-        WebClient.RequestBodySpec requestSpec = client.method(resolveMethod(request))
+        logRequest(method, url, headers, resolvedBody);
+
+        WebClient.RequestBodySpec requestSpec = client.method(method)
                 .uri(url)
-                .headers(headers -> applyHeaders(headers::add, request.getHeaders(), context));
+                .headers(httpHeaders -> headers.forEach(httpHeaders::add));
 
         Mono<String> responseMono;
-        Object resolvedBody = resolveBody(request, context);
         if (resolvedBody != null) {
-            responseMono = requestSpec
-                    .body(BodyInserters.fromValue(resolvedBody))
-                    .retrieve()
-                    .bodyToMono(String.class);
+            responseMono = execute(requestSpec.body(BodyInserters.fromValue(resolvedBody)), method, url);
         } else {
-            responseMono = requestSpec
-                    .retrieve()
-                    .bodyToMono(String.class);
+            responseMono = execute(requestSpec, method, url);
         }
 
         return responseMono.flatMap(resp -> buildResult(resp, auth, request, context));
@@ -131,13 +133,13 @@ public class AuthStep {
         return TemplateUtil.applyTemplates(request.getBody(), context);
     }
 
-    private void applyHeaders(java.util.function.BiConsumer<String, String> consumer,
-                              List<HeaderItem> headers,
-                              Map<String, Object> context) {
+    private Map<String, String> resolveHeaders(List<HeaderItem> headers, Map<String, Object> context) {
+        Map<String, String> resolved = new LinkedHashMap<>();
         if (headers == null) {
-            return;
+            return resolved;
         }
-        headers.forEach(hd -> consumer.accept(hd.getName(), TemplateUtil.resolveTemplates(hd.getValue(), context)));
+        headers.forEach(hd -> resolved.put(hd.getName(), TemplateUtil.resolveTemplates(hd.getValue(), context)));
+        return resolved;
     }
 
     private String buildUrl(String baseUrl, RequestConfig request, Map<String, Object> context) {
@@ -202,5 +204,24 @@ public class AuthStep {
             return null;
         }
         return MAPPER.readValue(responseBody, Object.class);
+    }
+    private Mono<String> execute(WebClient.RequestHeadersSpec<?> spec, HttpMethod method, String url) {
+        return spec.exchangeToMono(response -> {
+            log.info("[AuthStep] {} {} -> {}", method, url, response.statusCode());
+            if (response.statusCode().isError()) {
+                return response.createException().flatMap(Mono::error);
+            }
+            return response.bodyToMono(String.class);
+        });
+    }
+
+    private void logRequest(HttpMethod method, String url, Map<String, String> headers, Object body) {
+        log.info("[AuthStep] {} {}", method, url);
+        if (!headers.isEmpty()) {
+            log.info("[AuthStep] headers={}", headers);
+        }
+        if (body != null) {
+            log.info("[AuthStep] body={}", body);
+        }
     }
 }

@@ -174,3 +174,67 @@ demais campos nas operações seguintes:
 Observe que, além do cabeçalho `Authorization` adicionado automaticamente, os
 placeholders reaproveitam tanto o token (`{{ auth.token }}`) quanto o valor
 bruto retornado em `auth.response`.
+
+## Reutilizando tokens sem o prefixo `Bearer`
+
+Algumas integrações esperam que o cabeçalho `Authorization` contenha apenas o
+token retornado no fluxo de autenticação (sem o prefixo `Bearer`). Sempre que
+o conector declarar explicitamente um cabeçalho `Authorization`, a engine usa o
+valor informado e não adiciona o prefixo automaticamente. Isso permite
+modelar cenários como o da Datarisk, em que o token deve ser enviado cru:
+
+```json
+{
+  "version": "1.0",
+  "id": "datarisk",
+  "name": "Datarisk API",
+  "runtime": {
+    "baseUrl": "https://platform.datarisk.io/api"
+  },
+  "auth": {
+    "type": "custom-call",
+    "request": {
+      "method": "POST",
+      "url": "/auth/token",
+      "headers": [
+        { "name": "accept", "value": "application/json" },
+        { "name": "content-type", "value": "application/json" }
+      ],
+      "body": {
+        "clientId": "duRO4FL7qQ1sb0EDOuSS2YilAGiLJMK4",
+        "clientSecret": "m8d32EnpDd9U_k-hUneUfHkFHUpNem1-8Oh-Mqeh5fmrdVydPhB8gcWpUunVym7E"
+      }
+    },
+    "response": {
+      "token": "$.token",
+      "expiresIn": "$.expiresIn"
+    }
+  },
+  "operations": [
+    {
+      "id": "bet",
+      "request": {
+        "method": "POST",
+        "url": "/score/bet/v1",
+        "headers": [
+          { "name": "accept", "value": "application/json" },
+          { "name": "content-type", "value": "application/json" },
+          { "name": "Authorization", "value": "{{ auth.token }}" }
+        ],
+        "body": {
+          "cpf": "{{ input.cpf }}"
+        }
+      },
+      "response": {
+        "map": {
+          "cpf": "$.cpf"
+        }
+      }
+    }
+  ]
+}
+```
+
+Os valores de `auth.response` continuam disponíveis para interpolação
+(`{{ auth.response.expiresIn }}`) e o corpo da operação pode reaproveitar os
+dados de entrada (`{{ input.cpf }}`).
