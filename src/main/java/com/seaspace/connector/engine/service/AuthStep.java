@@ -22,7 +22,11 @@ public class AuthStep {
 
     public Mono<String> authenticate(ConnectorConfig config) {
         AuthConfig auth = config.getAuth();
-        if (auth == null || "none".equalsIgnoreCase(auth.getType())) {
+        if (auth == null
+                || auth.getType() == null
+                || auth.getType().isBlank()
+                || "none".equalsIgnoreCase(auth.getType())
+                || auth.getRequest() == null) {
             return Mono.just("");
         }
 
