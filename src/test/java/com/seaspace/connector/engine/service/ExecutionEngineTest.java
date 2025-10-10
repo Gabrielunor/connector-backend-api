@@ -183,6 +183,45 @@ class ExecutionEngineTest {
         assertThat(capturedBody.get()).contains("12345678900");
     }
 
+    @Test
+    void shouldResolveInputPlaceholdersFromRequestBody() {
+        AtomicReference<String> capturedBody = new AtomicReference<>();
+
+        ExchangeFunction exchange = request -> {
+            capturedBody.set(extractBody(request));
+            return Mono.just(ClientResponse.create(HttpStatus.OK)
+                    .header("Content-Type", "application/json")
+                    .body("{\"cpf\":\"65432109876\"}")
+                    .build());
+        };
+
+        WebClient client = WebClient.builder().exchangeFunction(exchange).build();
+        ExecutionEngine engine = new ExecutionEngine(client);
+
+        ConnectorConfig config = new ConnectorConfig();
+        RuntimeConfig runtime = new RuntimeConfig();
+        runtime.setBaseUrl("https://platform.datarisk.io/api");
+        config.setRuntime(runtime);
+
+        Operation operation = new Operation();
+        operation.setId("bet");
+        RequestConfig request = new RequestConfig();
+        request.setMethod(HttpMethod.POST);
+        request.setUrl("/score/bet/v1");
+        request.setBody(Map.of("cpf", "{{ input.cpf }}"));
+        operation.setRequest(request);
+        ResponseMapping responseMapping = new ResponseMapping();
+        responseMapping.setMap(Map.of("cpf", "$.cpf"));
+        operation.setResponse(responseMapping);
+        config.setOperations(List.of(operation));
+
+        StepVerifier.create(engine.execute(config, "bet", Map.of(), Map.of("cpf", "65432109876")))
+                .assertNext(row -> assertThat(row.get("cpf")).isEqualTo("65432109876"))
+                .verifyComplete();
+
+        assertThat(capturedBody.get()).contains("65432109876");
+    }
+
     private String extractBody(ClientRequest request) {
         MockClientHttpRequest mock = new MockClientHttpRequest(request.method(), request.url());
         BodyInserter.Context context = new BodyInserter.Context() {

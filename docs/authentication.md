@@ -236,5 +236,7 @@ modelar cenários como o da Datarisk, em que o token deve ser enviado cru:
 ```
 
 Os valores de `auth.response` continuam disponíveis para interpolação
-(`{{ auth.response.expiresIn }}`) e o corpo da operação pode reaproveitar os
-dados de entrada (`{{ input.cpf }}`).
+(`{{ auth.response.expiresIn }}`). Além disso, o mapa `input` agora reúne tanto
+os parâmetros de consulta quanto o corpo recebido pela chamada ao conector, de
+forma que os placeholders (`{{ input.cpf }}`) funcionam para dados enviados via
+query string ou JSON.

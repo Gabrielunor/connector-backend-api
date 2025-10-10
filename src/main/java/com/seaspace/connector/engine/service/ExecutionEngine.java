@@ -8,6 +8,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClient.Builder;
 import reactor.core.publisher.Flux;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 @Service
@@ -54,14 +56,38 @@ public class ExecutionEngine {
 
     private Map<String, Object> buildTemplateContext(Map<String, String> queryParams,
                                                      Map<String, Object> body) {
-        Map<String, Object> context = new java.util.LinkedHashMap<>();
-        context.put("input", queryParams != null ? queryParams : Map.of());
+        Map<String, Object> context = new LinkedHashMap<>();
+        Map<String, Object> inputContext = new LinkedHashMap<>();
 
-        if (body != null) {
+        if (queryParams != null && !queryParams.isEmpty()) {
+            inputContext.putAll(queryParams);
+        }
+
+        if (body != null && !body.isEmpty()) {
+            mergeIntoInput(inputContext, body);
             context.putAll(body);
         }
 
+        context.put("input", inputContext);
         return context;
+    }
+
+    private void mergeIntoInput(Map<String, Object> inputContext, Map<String, Object> body) {
+        body.forEach((key, value) -> inputContext.put(key, cloneValue(value)));
+    }
+
+    private Object cloneValue(Object value) {
+        if (value instanceof Map<?, ?> map) {
+            Map<String, Object> copy = new LinkedHashMap<>();
+            map.forEach((k, v) -> copy.put(k.toString(), cloneValue(v)));
+            return copy;
+        }
+
+        if (value instanceof List<?> list) {
+            return list.stream().map(this::cloneValue).toList();
+        }
+
+        return value;
     }
 }
 
