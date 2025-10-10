@@ -70,6 +70,9 @@ class HttpStepTest {
                                 "client_id", "29",
                                 "client_secret", "CuBFGlv2DGUrAJr+rTAcKMcwv9Se0lK4fBxxvM0pusU3D"
                         )
+                ),
+                "response", Map.of(
+                        "access_token", "token-xyz"
                 )
         ));
 
@@ -84,6 +87,44 @@ class HttpStepTest {
         assertThat(captured.request.headers().getFirst("Authorization")).isEqualTo("Bearer token-xyz");
         assertThat(captured.body).contains("client_credentials");
         assertThat(captured.body).contains("CuBFGlv2DGUrAJr+rTAcKMcwv9Se0lK4fBxxvM0pusU3D");
+    }
+
+    @Test
+    void shouldResolveAuthResponsePlaceholders() {
+        var capture = new CapturedRequest();
+
+        ExchangeFunction exchangeFunction = request -> {
+            capture.request = request;
+            return Mono.just(ClientResponse.create(HttpStatus.OK)
+                    .header("Content-Type", "application/json")
+                    .body("{\"status\":\"ok\"}")
+                    .build());
+        };
+
+        WebClient client = WebClient.builder().exchangeFunction(exchangeFunction).build();
+        HttpStep step = new HttpStep(client);
+
+        Operation op = new Operation();
+        RequestConfig config = new RequestConfig();
+        config.setMethod(HttpMethod.GET);
+        config.setUrl("/auth/profile");
+        HeaderItem headerItem = new HeaderItem();
+        headerItem.setName("X-Token");
+        headerItem.setValue("{{ auth.response.access_token }}");
+        config.setHeaders(List.of(headerItem));
+        op.setRequest(config);
+
+        Map<String, Object> context = Map.of(
+                "auth", Map.of(
+                        "response", Map.of("access_token", "jwt-123")
+                )
+        );
+
+        StepVerifier.create(step.call(op, "https://api.escuelajs.co/api/v1", "jwt-123", context))
+                .expectNext("{\"status\":\"ok\"}")
+                .verifyComplete();
+
+        assertThat(capture.request.headers().getFirst("X-Token")).isEqualTo("jwt-123");
     }
 
     private String extractBody(ClientRequest request) {

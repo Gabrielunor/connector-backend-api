@@ -20,7 +20,9 @@ executada. As operações continuam funcionando normalmente.
 
 Os campos definidos em `auth.request` ficam disponíveis para interpolação dentro
 das operações por meio de expressões `{{ auth... }}`. Isso vale para headers,
-query params e também para o corpo da requisição.
+query params e também para o corpo da requisição. Além disso, o resultado da
+chamada de autenticação é exposto em `auth.response` (quando a resposta é JSON)
+e o token extraído fica disponível diretamente em `auth.token`.
 
 Por exemplo, o cURL abaixo representa um fluxo *client credentials* no Bandcamp:
 
@@ -57,6 +59,8 @@ Para modelar isso no conector e reaproveitar os mesmos dados em outras operaçõ
 
 Depois, qualquer operação pode reaproveitar os valores com placeholders como
 `{{ auth.request.body.client_id }}` ou `{{ auth.request.body.client_secret }}`.
+Se algum endpoint precisar do token cru, basta usar `{{ auth.token }}`. Para
+acessar outros campos retornados pela autenticação, utilize `{{ auth.response... }}`.
 
 ## Exemplo com credenciais de usuário
 
@@ -113,3 +117,60 @@ precise delas novamente:
 
 Assim, basta atualizar o bloco `auth` uma vez para que todas as operações
 reaproveitem os mesmos valores.
+
+## Exemplo completo com reuso do token
+
+O snippet abaixo reproduz o fluxo da API Escuelajs mencionado na solicitação.
+Primeiro autenticamos via `/auth/login` e depois reaproveitamos o token e os
+demais campos nas operações seguintes:
+
+```json
+{
+  "version": "1.0",
+  "id": "escuelajs",
+  "name": "Escuelajs API",
+  "runtime": {
+    "baseUrl": "https://api.escuelajs.co/api/v1"
+  },
+  "auth": {
+    "type": "custom-call",
+    "request": {
+      "method": "POST",
+      "url": "/auth/login",
+      "headers": [
+        { "name": "Content-Type", "value": "application/json" }
+      ],
+      "body": {
+        "email": "john@mail.com",
+        "password": "changeme"
+      }
+    },
+    "response": {
+      "token": "$.access_token"
+    }
+  },
+  "operations": [
+    {
+      "id": "get",
+      "request": {
+        "method": "GET",
+        "url": "/auth/profile",
+        "headers": [
+          { "name": "X-Reuse-Token", "value": "{{ auth.token }}" },
+          { "name": "X-Raw-Token", "value": "{{ auth.response.access_token }}" }
+        ]
+      },
+      "response": {
+        "map": {
+          "email": "$.email",
+          "name": "$.name"
+        }
+      }
+    }
+  ]
+}
+```
+
+Observe que, além do cabeçalho `Authorization` adicionado automaticamente, os
+placeholders reaproveitam tanto o token (`{{ auth.token }}`) quanto o valor
+bruto retornado em `auth.response`.
