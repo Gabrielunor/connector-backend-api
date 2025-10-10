@@ -8,6 +8,7 @@ import com.jayway.jsonpath.PathNotFoundException;
 import com.jayway.jsonpath.spi.json.JsonProvider;
 import reactor.core.publisher.Flux;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -76,13 +77,16 @@ public class JsonPathUtil {
         return map.entrySet().stream()
                 .collect(java.util.stream.Collectors.toMap(
                         e -> e.getKey().toString(),
-                        Map.Entry::getValue
+                        e -> convertValue(e.getValue())
                 ));
     }
 
     private static Map<String, Object> convertObject(Object obj) {
         if (obj instanceof Map<?, ?> map) {
             return convertMap(map);
+        }
+        if (obj instanceof List<?> list) {
+            return Map.of("value", list.stream().map(JsonPathUtil::convertValue).toList());
         }
         if (obj instanceof String s && s.trim().startsWith("{")) {
             try {
@@ -92,5 +96,64 @@ public class JsonPathUtil {
             }
         }
         return Map.of("value", obj);
+    }
+
+    private static Object convertValue(Object value) {
+        if (value instanceof Map<?, ?> map) {
+            return convertMap(map);
+        }
+        if (value instanceof List<?> list) {
+            return list.stream().map(JsonPathUtil::convertValue).toList();
+        }
+        if (value instanceof String s) {
+            String trimmed = s.trim();
+            if (trimmed.startsWith("{")) {
+                try {
+                    return mapper.readValue(trimmed, new TypeReference<Map<String, Object>>() {});
+                } catch (Exception ignored) {
+                    return s;
+                }
+            }
+            if (trimmed.startsWith("[")) {
+                try {
+                    return mapper.readValue(trimmed, new TypeReference<List<Object>>() {});
+                } catch (Exception ignored) {
+                    return s;
+                }
+            }
+        }
+        return value;
+    }
+
+    public static Map<String, Object> applyMapping(Map<String, Object> item, Map<String, Object> mapping) {
+        if (mapping == null || mapping.isEmpty()) {
+            return item;
+        }
+
+        try {
+            Object document = provider.parse(mapper.writeValueAsString(item));
+            Map<String, Object> result = new LinkedHashMap<>();
+
+            for (Map.Entry<String, Object> entry : mapping.entrySet()) {
+                String targetField = entry.getKey();
+                Object expressionObj = entry.getValue();
+
+                if (expressionObj instanceof String expression && !expression.isBlank()) {
+                    Object value;
+                    try {
+                        value = JsonPath.read(document, expression);
+                    } catch (PathNotFoundException e) {
+                        value = null;
+                    }
+                    result.put(targetField, convertValue(value));
+                } else {
+                    result.put(targetField, expressionObj);
+                }
+            }
+
+            return result;
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to apply response mapping", e);
+        }
     }
 }
