@@ -2,6 +2,7 @@ package com.seaspace.connector.engine.service;
 
 import com.seaspace.connector.engine.model.ConnectorConfig;
 import com.seaspace.connector.engine.model.Operation;
+import com.seaspace.connector.engine.model.ResponseMapping;
 import com.seaspace.connector.engine.util.JsonPathUtil;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
@@ -16,17 +17,22 @@ public class ExecutionEngine {
             <String,
                     String> queryParams, Map<String, Object> body) {
         Operation op = config.findOperation(opId);
+        ResponseMapping responseMapping = op.getResponse();
+
         return new AuthStep(webClient)
                 .authenticate(config)
                 .flatMapMany(token ->
                         new HttpStep(webClient)
                                 .call(op, config.getRuntime().getBaseUrl(), token, queryParams, body)
-                                .flatMapMany(resp ->
-                                        JsonPathUtil.extractAsFlux(
-                                                resp,
-                                                op.getResponse() != null ? op.getResponse().getExtract() : null
-                                        )
-                                )
+                                .flatMapMany(resp -> {
+                                    String extractPath = responseMapping != null ? responseMapping.getExtract() : null;
+
+                                    if (responseMapping != null && responseMapping.getMap() != null && !responseMapping.getMap().isEmpty()) {
+                                        return JsonPathUtil.extractAndMap(resp, extractPath, responseMapping.getMap());
+                                    }
+
+                                    return JsonPathUtil.extractAsFlux(resp, extractPath);
+                                })
                 );
     }
 }
