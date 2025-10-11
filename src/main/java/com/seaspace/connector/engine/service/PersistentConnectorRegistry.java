@@ -27,19 +27,15 @@ public class PersistentConnectorRegistry implements ConnectorRegistry {
         String connectorId = config.getId();
         log.info("Registering/Updating connector: {}", connectorId);
 
-        // Find existing active connector
         Optional<ConnectorDocument> existing = repository.findByConnectorIdAndActiveTrue(connectorId);
         
         if (existing.isPresent()) {
-            // Update existing document in-place
             ConnectorDocument document = existing.get();
-            
-            // Validate that connector is active
+
             if (!document.isActive()) {
                 throw new IllegalStateException("Cannot update inactive connector: " + connectorId + ". Connector must be active to be updated.");
             }
-            
-            // Update fields (version will be incremented automatically by @Version)
+
             document.setConfig(config);
             document.setUpdatedBy(user);
             document.setUpdatedAt(LocalDateTime.now());
