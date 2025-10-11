@@ -6,8 +6,7 @@ import java.util.Map;
 
 public final class TemplateUtil {
 
-    private TemplateUtil() {
-    }
+    private TemplateUtil() {}
 
     public static Object applyTemplates(Object value, Map<String, Object> context) {
         if (value instanceof String str) {

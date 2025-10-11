@@ -1,16 +1,16 @@
 package com.seaspace.connector.engine.util;
 
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import reactor.core.publisher.Flux;
 import reactor.test.StepVerifier;
 
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-
 class JsonPathUtilTest {
 
-    private static final String SAMPLE_RESPONSE = """
+    private static final String SAMPLE_RESPONSE =
+            """
             {
               \"Title\": \"Guardians of the Galaxy Vol. 2\",
               \"Year\": \"2017\",
@@ -25,15 +25,16 @@ class JsonPathUtilTest {
     @Test
     void shouldMapNestedArrayEntries() {
         Map<String, Object> responseMapping = Map.of(
-                "title", "$.Title",
-                "ratings", Map.of(
-                        "extract", "$.Ratings[*]",
-                        "map", Map.of(
+                "title",
+                "$.Title",
+                "ratings",
+                Map.of(
+                        "extract",
+                        "$.Ratings[*]",
+                        "map",
+                        Map.of(
                                 "source", "$.Source",
-                                "value", "$.Value"
-                        )
-                )
-        );
+                                "value", "$.Value")));
 
         Flux<Map<String, Object>> mapped = JsonPathUtil.extractAndMap(SAMPLE_RESPONSE, null, responseMapping);
 
@@ -74,13 +75,9 @@ class JsonPathUtilTest {
                         return false;
                     }
 
-                    return List.of(
-                            "Internet Movie Database",
-                            "Rotten Tomatoes",
-                            "Metacritic"
-                    ).equals(list);
+                    return List.of("Internet Movie Database", "Rotten Tomatoes", "Metacritic")
+                            .equals(list);
                 })
                 .verifyComplete();
     }
 }
-

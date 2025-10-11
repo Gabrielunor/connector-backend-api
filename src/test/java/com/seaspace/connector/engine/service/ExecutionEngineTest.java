@@ -1,5 +1,7 @@
 package com.seaspace.connector.engine.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.seaspace.connector.engine.model.AuthConfig;
 import com.seaspace.connector.engine.model.ConnectorConfig;
 import com.seaspace.connector.engine.model.HeaderItem;
@@ -7,6 +9,10 @@ import com.seaspace.connector.engine.model.Operation;
 import com.seaspace.connector.engine.model.RequestConfig;
 import com.seaspace.connector.engine.model.ResponseMapping;
 import com.seaspace.connector.engine.model.RuntimeConfig;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
@@ -21,13 +27,6 @@ import org.springframework.web.reactive.function.client.ExchangeStrategies;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
-
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.concurrent.atomic.AtomicReference;
-
-import static org.assertj.core.api.Assertions.assertThat;
 
 class ExecutionEngineTest {
 
@@ -87,8 +86,7 @@ class ExecutionEngineTest {
         ResponseMapping opResponse = new ResponseMapping();
         opResponse.setMap(Map.of(
                 "email", "$.email",
-                "name", "$.name"
-        ));
+                "name", "$.name"));
         operation.setResponse(opResponse);
         config.setOperations(List.of(operation));
 
@@ -145,8 +143,7 @@ class ExecutionEngineTest {
         authRequest.setHeaders(List.of(accept, contentType));
         authRequest.setBody(Map.of(
                 "clientId", "duRO4FL7qQ1sb0EDOuSS2YilAGiLJMK4",
-                "clientSecret", "m8d32EnpDd9U_k-hUneUfHkFHUpNem1-8Oh-Mqeh5fmrdVydPhB8gcWpUunVym7E"
-        ));
+                "clientSecret", "m8d32EnpDd9U_k-hUneUfHkFHUpNem1-8Oh-Mqeh5fmrdVydPhB8gcWpUunVym7E"));
         auth.setRequest(authRequest);
         ResponseMapping authResponse = new ResponseMapping();
         authResponse.setToken("$.token");

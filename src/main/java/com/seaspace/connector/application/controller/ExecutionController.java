@@ -3,9 +3,9 @@ package com.seaspace.connector.application.controller;
 import com.seaspace.connector.engine.model.ConnectorConfig;
 import com.seaspace.connector.engine.service.ConnectorRegistry;
 import com.seaspace.connector.engine.service.ExecutionEngine;
+import java.util.Map;
 import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Flux;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/execute")
@@ -47,4 +47,3 @@ public class ExecutionController {
         return executor.execute(config, operationId, queryParams, body);
     }
 }
-

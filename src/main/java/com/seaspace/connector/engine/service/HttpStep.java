@@ -4,6 +4,9 @@ import com.seaspace.connector.engine.model.HeaderItem;
 import com.seaspace.connector.engine.model.Operation;
 import com.seaspace.connector.engine.model.RequestConfig;
 import com.seaspace.connector.engine.util.TemplateUtil;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpMethod;
@@ -11,10 +14,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.BodyInserters;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Mono;
-
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 @Service
 public class HttpStep {
@@ -26,10 +25,7 @@ public class HttpStep {
         this.client = client;
     }
 
-    public Mono<String> call(Operation op,
-                             String baseUrl,
-                             String token,
-                             Map<String, Object> context) {
+    public Mono<String> call(Operation op, String baseUrl, String token, Map<String, Object> context) {
         RequestConfig config = op.getRequest();
         HttpMethod method = resolveMethod(config);
         String url = buildUrl(baseUrl, config, context);
@@ -43,9 +39,8 @@ public class HttpStep {
 
         logRequest(method, url, headers, resolvedBody);
 
-        WebClient.RequestBodySpec request = client.method(method)
-                .uri(url)
-                .headers(httpHeaders -> headers.forEach(httpHeaders::add));
+        WebClient.RequestBodySpec request =
+                client.method(method).uri(url).headers(httpHeaders -> headers.forEach(httpHeaders::add));
 
         if (resolvedBody != null) {
             return execute(request.body(BodyInserters.fromValue(resolvedBody)), method, url);
@@ -73,7 +68,8 @@ public class HttpStep {
         if (headers == null) {
             return resolved;
         }
-        headers.forEach(header -> resolved.put(header.getName(), TemplateUtil.resolveTemplates(header.getValue(), context)));
+        headers.forEach(
+                header -> resolved.put(header.getName(), TemplateUtil.resolveTemplates(header.getValue(), context)));
         return resolved;
     }
 

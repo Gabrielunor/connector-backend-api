@@ -2,14 +2,19 @@ package com.seaspace.connector.engine.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.jayway.jsonpath.Configuration;
+import com.jayway.jsonpath.JsonPath;
+import com.jayway.jsonpath.PathNotFoundException;
 import com.seaspace.connector.engine.model.AuthConfig;
 import com.seaspace.connector.engine.model.ConnectorConfig;
 import com.seaspace.connector.engine.model.HeaderItem;
 import com.seaspace.connector.engine.model.RequestConfig;
 import com.seaspace.connector.engine.util.TemplateUtil;
-import com.jayway.jsonpath.Configuration;
-import com.jayway.jsonpath.JsonPath;
-import com.jayway.jsonpath.PathNotFoundException;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpMethod;
@@ -17,12 +22,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.BodyInserters;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Mono;
-
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.stream.Collectors;
 
 @Service
 public class AuthStep {
@@ -52,9 +51,8 @@ public class AuthStep {
 
         logRequest(method, url, headers, resolvedBody);
 
-        WebClient.RequestBodySpec requestSpec = client.method(method)
-                .uri(url)
-                .headers(httpHeaders -> headers.forEach(httpHeaders::add));
+        WebClient.RequestBodySpec requestSpec =
+                client.method(method).uri(url).headers(httpHeaders -> headers.forEach(httpHeaders::add));
 
         Mono<String> responseMono;
         if (resolvedBody != null) {
@@ -66,16 +64,15 @@ public class AuthStep {
         return responseMono.flatMap(resp -> buildResult(resp, auth, request, context));
     }
 
-    private Mono<AuthResult> buildResult(String resp,
-                                         AuthConfig auth,
-                                         RequestConfig request,
-                                         Map<String, Object> context) {
+    private Mono<AuthResult> buildResult(
+            String resp, AuthConfig auth, RequestConfig request, Map<String, Object> context) {
         try {
             String token = extractToken(resp, auth);
             Map<String, Object> authContext = buildAuthContext(request, context, resp, auth, token);
             return Mono.just(new AuthResult(token, authContext));
         } catch (PathNotFoundException e) {
-            return Mono.error(new IllegalStateException("Caminho do token inválido: " + auth.getResponse().getToken()));
+            return Mono.error(new IllegalStateException(
+                    "Caminho do token inválido: " + auth.getResponse().getToken()));
         } catch (Exception e) {
             return Mono.error(e);
         }
@@ -102,9 +99,7 @@ public class AuthStep {
 
     @SuppressWarnings("unchecked")
     private String findTokenField(Map<?, ?> map) {
-        List<String> candidates = List.of(
-                "access_token", "accessToken", "token", "jwt", "bearer", "authToken"
-        );
+        List<String> candidates = List.of("access_token", "accessToken", "token", "jwt", "bearer", "authToken");
 
         for (Map.Entry<?, ?> entry : map.entrySet()) {
             String key = entry.getKey().toString();
@@ -156,11 +151,9 @@ public class AuthStep {
         return sb.toString();
     }
 
-    private Map<String, Object> buildAuthContext(RequestConfig request,
-                                                 Map<String, Object> context,
-                                                 String responseBody,
-                                                 AuthConfig auth,
-                                                 String token) throws JsonProcessingException {
+    private Map<String, Object> buildAuthContext(
+            RequestConfig request, Map<String, Object> context, String responseBody, AuthConfig auth, String token)
+            throws JsonProcessingException {
         Map<String, Object> authContext = new LinkedHashMap<>();
         Map<String, Object> requestContext = new LinkedHashMap<>();
         requestContext.put("method", resolveMethod(request).name());
@@ -205,6 +198,7 @@ public class AuthStep {
         }
         return MAPPER.readValue(responseBody, Object.class);
     }
+
     private Mono<String> execute(WebClient.RequestHeadersSpec<?> spec, HttpMethod method, String url) {
         return spec.exchangeToMono(response -> {
             log.info("[AuthStep] {} {} -> {}", method, url, response.statusCode());

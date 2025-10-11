@@ -1,28 +1,32 @@
 package com.seaspace.connector.engine.model;
 
 import java.util.List;
-import org.springframework.http.HttpMethod;
 import java.util.Map;
+import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
+import lombok.Data;
+import org.springframework.http.HttpMethod;
 
+@Data
 public class RequestConfig {
-    private HttpMethod method;              // GET, POST, PUT, etc
+    @JsonFormat(shape = JsonFormat.Shape.STRING)
+    @JsonSerialize(using = ToStringSerializer.class)
+    private HttpMethod method;
     private String url;
     private List<HeaderItem> headers;
     private Map<String, Object> body;
     private Map<String, Object> query;
 
-    public HttpMethod getMethod() { return method; }
-    public void setMethod(HttpMethod method) { this.method = method; }
+    @JsonIgnore
+    public HttpMethod getMethod() {
+        return method;
+    }
 
-    public String getUrl() { return url; }
-    public void setUrl(String url) { this.url = url; }
-
-    public List<HeaderItem> getHeaders() { return headers; }
-    public void setHeaders(List<HeaderItem> headers) { this.headers = headers; }
-
-    public Map<String, Object> getBody() { return body; }
-    public void setBody(Map<String, Object> body) { this.body = body; }
-
-    public Map<String, Object> getQuery() { return query; }
-    public void setQuery(Map<String, Object> query) { this.query = query; }
+    @JsonProperty("method")
+    public String getMethodText() {
+        return method != null ? method.name() : null;
+    }
 }

@@ -1,8 +1,15 @@
 package com.seaspace.connector.engine.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.seaspace.connector.engine.model.HeaderItem;
 import com.seaspace.connector.engine.model.Operation;
 import com.seaspace.connector.engine.model.RequestConfig;
+import java.net.URI;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
@@ -17,14 +24,6 @@ import org.springframework.web.reactive.function.client.ExchangeStrategies;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
-
-import java.net.URI;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-
-import static org.assertj.core.api.Assertions.assertThat;
 
 class HttpStepTest {
 
@@ -41,7 +40,8 @@ class HttpStepTest {
                     .build());
         };
 
-        WebClient client = WebClient.builder().exchangeFunction(exchangeFunction).build();
+        WebClient client =
+                WebClient.builder().exchangeFunction(exchangeFunction).build();
         HttpStep step = new HttpStep(client);
 
         Operation op = new Operation();
@@ -64,17 +64,16 @@ class HttpStepTest {
 
         Map<String, Object> context = new LinkedHashMap<>();
         context.put("input", Map.of("redirect", "https://callback.test"));
-        context.put("auth", Map.of(
-                "request", Map.of(
-                        "body", Map.of(
-                                "client_id", "29",
-                                "client_secret", "CuBFGlv2DGUrAJr+rTAcKMcwv9Se0lK4fBxxvM0pusU3D"
-                        )
-                ),
-                "response", Map.of(
-                        "access_token", "token-xyz"
-                )
-        ));
+        context.put(
+                "auth",
+                Map.of(
+                        "request",
+                                Map.of(
+                                        "body",
+                                        Map.of(
+                                                "client_id", "29",
+                                                "client_secret", "CuBFGlv2DGUrAJr+rTAcKMcwv9Se0lK4fBxxvM0pusU3D")),
+                        "response", Map.of("access_token", "token-xyz")));
 
         StepVerifier.create(step.call(op, "https://bandcamp.com", "token-xyz", context))
                 .expectNext("{\"status\":\"ok\"}")
@@ -101,7 +100,8 @@ class HttpStepTest {
                     .build());
         };
 
-        WebClient client = WebClient.builder().exchangeFunction(exchangeFunction).build();
+        WebClient client =
+                WebClient.builder().exchangeFunction(exchangeFunction).build();
         HttpStep step = new HttpStep(client);
 
         Operation op = new Operation();
@@ -114,11 +114,7 @@ class HttpStepTest {
         config.setHeaders(List.of(headerItem));
         op.setRequest(config);
 
-        Map<String, Object> context = Map.of(
-                "auth", Map.of(
-                        "response", Map.of("access_token", "jwt-123")
-                )
-        );
+        Map<String, Object> context = Map.of("auth", Map.of("response", Map.of("access_token", "jwt-123")));
 
         StepVerifier.create(step.call(op, "https://api.escuelajs.co/api/v1", "jwt-123", context))
                 .expectNext("{\"status\":\"ok\"}")
@@ -139,7 +135,8 @@ class HttpStepTest {
                     .build());
         };
 
-        WebClient client = WebClient.builder().exchangeFunction(exchangeFunction).build();
+        WebClient client =
+                WebClient.builder().exchangeFunction(exchangeFunction).build();
         HttpStep step = new HttpStep(client);
 
         Operation op = new Operation();
@@ -153,16 +150,13 @@ class HttpStepTest {
         config.setHeaders(List.of(authorization));
         op.setRequest(config);
 
-        Map<String, Object> context = Map.of(
-                "auth", Map.of("token", "abc-123")
-        );
+        Map<String, Object> context = Map.of("auth", Map.of("token", "abc-123"));
 
         StepVerifier.create(step.call(op, "https://platform.datarisk.io/api", "abc-123", context))
                 .expectNext("{}")
                 .verifyComplete();
 
-        assertThat(capture.request.headers().get("Authorization"))
-                .containsExactly("Token abc-123");
+        assertThat(capture.request.headers().get("Authorization")).containsExactly("Token abc-123");
     }
 
     private String extractBody(ClientRequest request) {

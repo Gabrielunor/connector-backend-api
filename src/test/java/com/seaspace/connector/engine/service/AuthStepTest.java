@@ -1,11 +1,16 @@
 package com.seaspace.connector.engine.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.seaspace.connector.engine.model.AuthConfig;
 import com.seaspace.connector.engine.model.ConnectorConfig;
 import com.seaspace.connector.engine.model.HeaderItem;
 import com.seaspace.connector.engine.model.RequestConfig;
 import com.seaspace.connector.engine.model.ResponseMapping;
 import com.seaspace.connector.engine.model.RuntimeConfig;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
@@ -21,17 +26,12 @@ import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-
-import static org.assertj.core.api.Assertions.assertThat;
-
 class AuthStepTest {
 
     @Test
     void shouldSkipAuthenticationWhenAuthBlockIsEmpty() {
-        ExchangeFunction failingExchange = request -> Mono.error(new AssertionError("Auth endpoint must not be called"));
+        ExchangeFunction failingExchange =
+                request -> Mono.error(new AssertionError("Auth endpoint must not be called"));
         WebClient client = WebClient.builder().exchangeFunction(failingExchange).build();
 
         ConnectorConfig config = new ConnectorConfig();
@@ -98,11 +98,14 @@ class AuthStepTest {
                     assertThat(result.token()).isEqualTo("jwt-123");
                     assertThat(result.context()).containsKey("request");
                     assertThat(result.context()).containsKey("response");
-                    Map<String, Object> requestCtx = (Map<String, Object>) result.context().get("request");
+                    Map<String, Object> requestCtx =
+                            (Map<String, Object>) result.context().get("request");
                     assertThat(requestCtx.get("url")).isEqualTo("/auth/login");
-                    assertThat(((Map<?, ?>) requestCtx.get("body")).get("email")).isEqualTo("john@mail.com");
+                    assertThat(((Map<?, ?>) requestCtx.get("body")).get("email"))
+                            .isEqualTo("john@mail.com");
 
-                    Map<String, Object> responseCtx = (Map<String, Object>) result.context().get("response");
+                    Map<String, Object> responseCtx =
+                            (Map<String, Object>) result.context().get("response");
                     assertThat(responseCtx.get("access_token")).isEqualTo("jwt-123");
                 })
                 .verifyComplete();

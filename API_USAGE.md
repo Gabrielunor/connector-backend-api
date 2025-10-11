@@ -118,6 +118,71 @@ curl http://localhost:8080/connectors/my-api
 - `200 OK`: Connector found and returned
 - `404 Not Found`: Connector doesn't exist (returns empty response)
 
+### Update a Connector
+
+Replace an existing connector configuration with a new version. The path id must match the configuration id. If the body omits `id`, it will be set from the path.
+
+**Endpoint:** `PUT /connectors/{id}`
+
+**Headers:**
+```
+Content-Type: application/json
+```
+
+**Parameters:**
+- `id` (path): Existing connector identifier
+
+**Body:** Complete connector configuration JSON
+
+**Example:**
+
+```bash
+curl -X PUT http://localhost:8080/connectors/my-api \
+  -H "Content-Type: application/json" \
+  -d '{
+    "version": "1.1",
+    "id": "my-api",
+    "name": "My API (updated)",
+    "runtime": { "baseUrl": "https://api.example.com" },
+    "auth": { "type": "none" },
+    "operations": [ { "id": "getUsers", "request": { "method": "GET", "url": "/users" } } ]
+  }'
+```
+
+**Responses:**
+```
+Connector my-api updated
+```
+
+**Status Codes:**
+- `200 OK`: Connector updated
+- `400 Bad Request`: Path id and body id mismatch
+- `404 Not Found`: Connector does not exist
+
+### Delete a Connector
+
+Remove a connector configuration from the engine.
+
+**Endpoint:** `DELETE /connectors/{id}`
+
+**Parameters:**
+- `id` (path): Connector identifier
+
+**Example:**
+
+```bash
+curl -X DELETE http://localhost:8080/connectors/my-api
+```
+
+**Responses:**
+```
+Connector my-api deleted
+```
+
+**Status Codes:**
+- `200 OK`: Connector deleted
+- `404 Not Found`: Connector does not exist
+
 ---
 
 ## Execution API

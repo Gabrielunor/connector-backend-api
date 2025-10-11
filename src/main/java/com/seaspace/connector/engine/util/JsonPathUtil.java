@@ -7,13 +7,12 @@ import com.jayway.jsonpath.DocumentContext;
 import com.jayway.jsonpath.JsonPath;
 import com.jayway.jsonpath.PathNotFoundException;
 import com.jayway.jsonpath.spi.json.JsonProvider;
-import reactor.core.publisher.Flux;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import reactor.core.publisher.Flux;
 
 public class JsonPathUtil {
     private static final ObjectMapper mapper = new ObjectMapper();
@@ -23,22 +22,21 @@ public class JsonPathUtil {
     public static Flux<Map<String, Object>> extractAsFlux(String json, String extractPath) {
         try {
             Object document = provider.parse(json);
-            return Flux.fromIterable(resolveItems(document, extractPath))
-                    .map(JsonPathUtil::convertExtractedObject);
+            return Flux.fromIterable(resolveItems(document, extractPath)).map(JsonPathUtil::convertExtractedObject);
         } catch (Exception e) {
             return Flux.error(e);
         }
     }
 
-    public static Flux<Map<String, Object>> extractAndMap(String json, String extractPath, Map<String, Object> mapping) {
+    public static Flux<Map<String, Object>> extractAndMap(
+            String json, String extractPath, Map<String, Object> mapping) {
         if (mapping == null || mapping.isEmpty()) {
             return extractAsFlux(json, extractPath);
         }
 
         try {
             Object document = provider.parse(json);
-            return Flux.fromIterable(resolveItems(document, extractPath))
-                    .map(item -> applyMapping(item, mapping));
+            return Flux.fromIterable(resolveItems(document, extractPath)).map(item -> applyMapping(item, mapping));
         } catch (Exception e) {
             return Flux.error(e);
         }

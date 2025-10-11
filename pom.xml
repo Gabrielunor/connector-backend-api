@@ -46,6 +46,11 @@
 			<groupId>com.fasterxml.jackson.core</groupId>
 			<artifactId>jackson-databind</artifactId>
 		</dependency>
+		<dependency>
+			<groupId>org.projectlombok</groupId>
+			<artifactId>lombok</artifactId>
+			<scope>provided</scope>
+		</dependency>
 
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -65,7 +70,20 @@
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 			</plugin>
+			<plugin>
+			<groupId>com.diffplug.spotless</groupId>
+			<artifactId>spotless-maven-plugin</artifactId>
+			<version>3.0.0</version>
+			<configuration>
+				<java>
+					<palantirJavaFormat>
+						<version>2.39.0</version>
+						<style>PALANTIR</style>
+						<formatJavadoc>false</formatJavadoc>
+					</palantirJavaFormat>
+				</java>
+			</configuration>
+		</plugin>
 		</plugins>
 	</build>
-
 </project>
