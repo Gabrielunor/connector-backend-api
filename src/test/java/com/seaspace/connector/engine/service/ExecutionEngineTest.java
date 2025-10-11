@@ -91,7 +91,10 @@ class ExecutionEngineTest {
         config.setOperations(List.of(operation));
 
         StepVerifier.create(engine.execute(config, "get", Map.of(), Map.of()))
-                .assertNext(row -> {
+                .assertNext(result -> {
+                    assertThat(result).isInstanceOf(Map.class);
+                    @SuppressWarnings("unchecked")
+                    Map<String, Object> row = (Map<String, Object>) result;
                     assertThat(row.get("email")).isEqualTo("john@mail.com");
                     assertThat(row.get("name")).isEqualTo("John");
                 })
@@ -172,8 +175,13 @@ class ExecutionEngineTest {
         operation.setResponse(opResponse);
         config.setOperations(List.of(operation));
 
-        StepVerifier.create(engine.execute(config, "bet", Map.of("cpf", "12345678900"), Map.of()))
-                .assertNext(row -> assertThat(row.get("cpf")).isEqualTo("12345678900"))
+    StepVerifier.create(engine.execute(config, "bet", Map.of("cpf", "12345678900"), Map.of()))
+        .assertNext(result -> {
+            assertThat(result).isInstanceOf(Map.class);
+            @SuppressWarnings("unchecked")
+            Map<String, Object> row = (Map<String, Object>) result;
+            assertThat(row.get("cpf")).isEqualTo("12345678900");
+        })
                 .verifyComplete();
 
         assertThat(lastAuthorizationHeader.get()).isEqualTo("token-123");
@@ -212,8 +220,13 @@ class ExecutionEngineTest {
         operation.setResponse(responseMapping);
         config.setOperations(List.of(operation));
 
-        StepVerifier.create(engine.execute(config, "bet", Map.of(), Map.of("cpf", "65432109876")))
-                .assertNext(row -> assertThat(row.get("cpf")).isEqualTo("65432109876"))
+    StepVerifier.create(engine.execute(config, "bet", Map.of(), Map.of("cpf", "65432109876")))
+        .assertNext(result -> {
+            assertThat(result).isInstanceOf(Map.class);
+            @SuppressWarnings("unchecked")
+            Map<String, Object> row = (Map<String, Object>) result;
+            assertThat(row.get("cpf")).isEqualTo("65432109876");
+        })
                 .verifyComplete();
 
         assertThat(capturedBody.get()).contains("65432109876");

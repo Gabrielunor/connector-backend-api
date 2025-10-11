@@ -5,7 +5,7 @@ import com.seaspace.connector.engine.service.ConnectorRegistry;
 import com.seaspace.connector.engine.service.ExecutionEngine;
 import java.util.Map;
 import org.springframework.web.bind.annotation.*;
-import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
 @RestController
 @RequestMapping("/execute")
@@ -19,21 +19,21 @@ public class ExecutionController {
     }
 
     @GetMapping("/{connectorId}/{operationId}")
-    public Flux<Map<String, Object>> executeGet(
+    public Mono<Object> executeGet(
             @PathVariable String connectorId,
             @PathVariable String operationId,
             @RequestParam Map<String, String> queryParams) {
 
         ConnectorConfig config = registry.get(connectorId);
         if (config == null) {
-            return Flux.error(new RuntimeException("Connector not found: " + connectorId));
+            return Mono.error(new RuntimeException("Connector not found: " + connectorId));
         }
 
         return executor.execute(config, operationId, queryParams, null);
     }
 
     @PostMapping("/{connectorId}/{operationId}")
-    public Flux<Map<String, Object>> executePost(
+    public Mono<Object> executePost(
             @PathVariable String connectorId,
             @PathVariable String operationId,
             @RequestParam Map<String, String> queryParams,
@@ -41,7 +41,7 @@ public class ExecutionController {
 
         ConnectorConfig config = registry.get(connectorId);
         if (config == null) {
-            return Flux.error(new RuntimeException("Connector not found: " + connectorId));
+            return Mono.error(new RuntimeException("Connector not found: " + connectorId));
         }
 
         return executor.execute(config, operationId, queryParams, body);

@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
-import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
 @Service
 public class ExecutionEngine {
@@ -19,14 +19,14 @@ public class ExecutionEngine {
         this.webClient = webClient;
     }
 
-    public Flux<Map<String, Object>> execute(
+    public Mono<Object> execute(
             ConnectorConfig config, String opId, Map<String, String> queryParams, Map<String, Object> body) {
         Operation op = config.findOperation(opId);
         ResponseMapping responseMapping = op.getResponse();
 
         Map<String, Object> baseContext = buildTemplateContext(queryParams, body);
 
-        return new AuthStep(webClient).authenticate(config, baseContext).flatMapMany(authResult -> {
+        return new AuthStep(webClient).authenticate(config, baseContext).flatMap(authResult -> {
             Map<String, Object> operationContext = new java.util.LinkedHashMap<>(baseContext);
             if (authResult.context() != null && !authResult.context().isEmpty()) {
                 operationContext.put("auth", authResult.context());
@@ -34,18 +34,33 @@ public class ExecutionEngine {
 
             return new HttpStep(webClient)
                     .call(op, config.getRuntime().getBaseUrl(), authResult.token(), operationContext)
-                    .flatMapMany(resp -> {
-                        String extractPath = responseMapping != null ? responseMapping.getExtract() : null;
-
-                        if (responseMapping != null
-                                && responseMapping.getMap() != null
-                                && !responseMapping.getMap().isEmpty()) {
-                            return JsonPathUtil.extractAndMap(resp, extractPath, responseMapping.getMap());
-                        }
-
-                        return JsonPathUtil.extractAsFlux(resp, extractPath);
-                    });
+                    .map(resp -> buildResponsePayload(resp, responseMapping));
         });
+    }
+
+    private Object buildResponsePayload(String responseBody, ResponseMapping responseMapping) {
+        String extractPath = responseMapping != null ? responseMapping.getExtract() : null;
+
+        JsonPathUtil.Extraction extraction = (responseMapping != null
+                        && responseMapping.getMap() != null
+                        && !responseMapping.getMap().isEmpty())
+                ? JsonPathUtil.extractAndMap(responseBody, extractPath, responseMapping.getMap())
+                : JsonPathUtil.extract(responseBody, extractPath);
+
+        List<Object> items = extraction.items();
+        if (items == null || items.isEmpty()) {
+            return extraction.fromArray() ? List.of() : null;
+        }
+
+        if (extraction.fromArray()) {
+            return items;
+        }
+
+        if (items.size() == 1) {
+            return items.get(0);
+        }
+
+        return items;
     }
 
     private Map<String, Object> buildTemplateContext(Map<String, String> queryParams, Map<String, Object> body) {
