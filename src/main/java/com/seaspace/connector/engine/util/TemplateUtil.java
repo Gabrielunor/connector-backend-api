@@ -3,8 +3,11 @@ package com.seaspace.connector.engine.util;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public final class TemplateUtil {
+    private static final Logger log = LoggerFactory.getLogger(TemplateUtil.class);
 
     private TemplateUtil() {}
 
@@ -25,13 +28,24 @@ public final class TemplateUtil {
 
     public static String resolveTemplates(String text, Map<String, Object> context) {
         if (text == null || context == null || context.isEmpty()) {
+            log.debug("No template resolution needed: text={}, context={}", text, context);
             return text;
         }
 
+        log.debug("Resolving templates in text: '{}' with context: {}", text, context);
+        
         String resolved = text;
         for (Map.Entry<String, Object> entry : context.entrySet()) {
             resolved = replaceRecursive(resolved, entry.getKey(), entry.getValue());
         }
+        
+        // Check for unresolved templates
+        if (resolved.contains("{{") && resolved.contains("}}")) {
+            log.warn("Template resolution incomplete! Input: '{}' -> Output: '{}' with context: {}", text, resolved, context);
+        } else {
+            log.debug("Template resolution successful: '{}' -> '{}'", text, resolved);
+        }
+        
         return resolved;
     }
 

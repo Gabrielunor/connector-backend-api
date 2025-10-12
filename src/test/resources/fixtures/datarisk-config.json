@@ -1,0 +1,60 @@
+{
+  "runtime": {
+    "baseUrl": "https://platform.datarisk.io/api"
+  },
+  "auth": {
+    "type": "custom-call",
+    "request": {
+      "method": "POST",
+      "url": "/auth/token",
+      "headers": [
+        {
+          "name": "accept",
+          "value": "application/json"
+        },
+        {
+          "name": "content-type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "clientId": "duRO4FL7qQ1sb0EDOuSS2YilAGiLJMK4",
+        "clientSecret": "m8d32EnpDd9U_k-hUneUfHkFHUpNem1-8Oh-Mqeh5fmrdVydPhB8gcWpUunVym7E"
+      }
+    },
+    "response": {
+      "token": "$.token"
+    }
+  },
+  "operations": [
+    {
+      "id": "bet",
+      "request": {
+        "method": "POST",
+        "url": "/score/bet/v1",
+        "headers": [
+          {
+            "name": "accept",
+            "value": "application/json"
+          },
+          {
+            "name": "content-type",
+            "value": "application/json"
+          },
+          {
+            "name": "Authorization",
+            "value": "{{ auth.token }}"
+          }
+        ],
+        "body": {
+          "cpf": "{{ input.cpf }}"
+        }
+      },
+      "response": {
+        "map": {
+          "cpf": "$.cpf"
+        }
+      }
+    }
+  ]
+}

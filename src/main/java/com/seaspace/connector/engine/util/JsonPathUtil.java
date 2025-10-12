@@ -12,79 +12,56 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import reactor.core.publisher.Flux;
 
 public class JsonPathUtil {
     private static final ObjectMapper mapper = new ObjectMapper();
     private static final Configuration configuration = Configuration.defaultConfiguration();
     private static final JsonProvider provider = configuration.jsonProvider();
 
-    public static Flux<Map<String, Object>> extractAsFlux(String json, String extractPath) {
+    public static Extraction extract(String json, String extractPath) {
         try {
             Object document = provider.parse(json);
-            return Flux.fromIterable(resolveItems(document, extractPath)).map(JsonPathUtil::convertExtractedObject);
+            ExtractedData data = resolveItems(document, extractPath);
+            List<Object> converted =
+                    data.items().stream().map(JsonPathUtil::convertValue).toList();
+            return new Extraction(converted, data.fromArray());
         } catch (Exception e) {
-            return Flux.error(e);
+            throw new RuntimeException("Failed to extract response payload", e);
         }
     }
 
-    public static Flux<Map<String, Object>> extractAndMap(
-            String json, String extractPath, Map<String, Object> mapping) {
+    public static Extraction extractAndMap(String json, String extractPath, Map<String, Object> mapping) {
+        Extraction base = extract(json, extractPath);
         if (mapping == null || mapping.isEmpty()) {
-            return extractAsFlux(json, extractPath);
+            return base;
         }
 
-        try {
-            Object document = provider.parse(json);
-            return Flux.fromIterable(resolveItems(document, extractPath)).map(item -> applyMapping(item, mapping));
-        } catch (Exception e) {
-            return Flux.error(e);
-        }
+        List<Object> mapped = base.items().stream()
+                .map(item -> (Object) applyMapping(item, mapping))
+                .toList();
+
+        return new Extraction(mapped, base.fromArray());
     }
 
-    private static List<Object> resolveItems(Object document, String extractPath) {
+    private static ExtractedData resolveItems(Object document, String extractPath) {
+        Object target = document;
         if (extractPath != null && !extractPath.isBlank()) {
             try {
-                Object extracted = JsonPath.read(document, extractPath);
-                return toItemList(extracted);
+                target = JsonPath.read(document, extractPath);
             } catch (PathNotFoundException e) {
-                // mantém comportamento padrão retornando documento completo
+                target = document;
             }
         }
 
-        return toItemList(document);
-    }
-
-    private static List<Object> toItemList(Object value) {
-        if (value == null) {
-            return Collections.singletonList(null);
+        if (target == null) {
+            return new ExtractedData(Collections.emptyList(), false);
         }
 
-        if (value instanceof List<?> list) {
-            return new ArrayList<>(list);
+        if (target instanceof List<?> list) {
+            return new ExtractedData(new ArrayList<>(list), true);
         }
 
-        return Collections.singletonList(value);
-    }
-
-    private static Map<String, Object> convertExtractedObject(Object obj) {
-        if (obj == null) {
-            return singleValueMap(null);
-        }
-        if (obj instanceof Map<?, ?> map) {
-            return convertMap(map);
-        }
-        if (obj instanceof List<?> list) {
-            return singleValueMap(list.stream().map(JsonPathUtil::convertValue).toList());
-        }
-        if (obj instanceof String s && s.trim().startsWith("{")) {
-            try {
-                return mapper.readValue(s, new TypeReference<>() {});
-            } catch (Exception e) {
-                return singleValueMap(s);
-            }
-        }
-        return singleValueMap(obj);
+        return new ExtractedData(Collections.singletonList(target), false);
     }
 
     private static Map<String, Object> convertMap(Map<?, ?> map) {
@@ -121,12 +98,6 @@ public class JsonPathUtil {
             }
         }
         return value;
-    }
-
-    private static Map<String, Object> singleValueMap(Object value) {
-        Map<String, Object> map = new LinkedHashMap<>();
-        map.put("value", value);
-        return map;
     }
 
     private static Map<String, Object> applyMapping(Object item, Map<String, Object> mapping) {
@@ -217,7 +188,6 @@ public class JsonPathUtil {
         }
     }
 
-    @SuppressWarnings("unchecked")
     private static Map<String, Object> normalizeMap(Object value) {
         if (!(value instanceof Map<?, ?> map)) {
             return null;
@@ -250,4 +220,8 @@ public class JsonPathUtil {
 
         return JsonPath.using(configuration).parse(mapper.writeValueAsString(item));
     }
+
+    public record Extraction(List<Object> items, boolean fromArray) {}
+
+    private record ExtractedData(List<Object> items, boolean fromArray) {}
 }

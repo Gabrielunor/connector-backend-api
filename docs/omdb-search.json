@@ -1,0 +1,41 @@
+{
+    "version": "1.0",
+    "id": "omdb",
+    "name": "Omdb API",
+    "runtime": {
+        "baseUrl": "https://www.omdbapi.com",
+        "policies": {
+            "timeoutMs": 8000,
+            "retry": {
+                "maxAttempts": 3,
+                "backoffMs": 200
+            },
+            "rateLimit": {
+                "permitsPerSecond": 5
+            }
+        }
+    },
+    "auth": {
+        "type": "none"
+    },
+    "operations": [
+        {
+            "id": "movie",
+            "request": {
+                "method": "GET",
+                "url": "/",
+                "query": {
+                    "i": "{{ input.i }}",
+                    "apikey": "{{ input.apikey }}"
+                }
+            },
+            "response": {
+                "structure": "SINGLE",
+                "map": {
+                    "title": "$.Title",
+                    "year": "$.Year"
+                }
+            }
+        }
+    ]
+}

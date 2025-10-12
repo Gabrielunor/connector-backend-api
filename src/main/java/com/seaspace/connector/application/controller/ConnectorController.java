@@ -40,8 +40,13 @@ public class ConnectorController {
         if (!registry.contains(id)) {
             return Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "Connector not found: " + id));
         }
-        registry.register(config);
-        return Mono.just("Connector " + id + " updated");
+
+        try {
+            registry.register(config);
+            return Mono.just("Connector " + id + " updated");
+        } catch (IllegalStateException e) {
+            return Mono.error(new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage()));
+        }
     }
 
     @DeleteMapping(path = "/{id}")

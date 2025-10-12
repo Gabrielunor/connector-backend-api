@@ -129,10 +129,10 @@ curl -X POST http://localhost:8080/execute/omdb/buscarFilme \
 
 ## 📚 Documentation
 
-- **[Configuration Guide](CONFIGURATION_GUIDE.md)**: Detailed guide for creating connector configurations
-- **[API Usage](API_USAGE.md)**: REST API endpoints and usage examples
-- **[Examples](EXAMPLES.md)**: Real-world connector configuration examples
-- **[Improvements TODO](IMPROVEMENTS_TODO.md)**: Planned enhancements and future features
+- **[Configuration Guide](docs/CONFIGURATION_GUIDE.md)**: Detailed guide for creating connector configurations
+- **[API Usage](docs/API_USAGE.md)**: REST API endpoints and usage examples
+- **[Examples](docs/EXAMPLES.md)**: Real-world connector configuration examples
+- **[Improvements TODO](docs/IMPROVEMENTS_TODO.md)**: Planned enhancements and future features
 
 ## 🔍 Example Connector Configuration
 

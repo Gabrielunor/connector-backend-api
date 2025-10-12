@@ -1,0 +1,20 @@
+{
+  "runtime": {
+    "baseUrl": "https://platform.io/api"
+  },
+  "operations": [
+    {
+      "id": "health",
+      "request": {
+        "method": "GET",
+        "url": "/health"
+      },
+      "response": {
+        "map": {
+          "identifier": "$.id",
+          "status": "$.status"
+        }
+      }
+    }
+  ]
+}

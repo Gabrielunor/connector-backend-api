@@ -1,0 +1,56 @@
+{
+  "id": "path-variables-example",
+  "name": "Path Variables Example",
+  "description": "Demonstrates how to use path variables in API calls",
+  "runtime": {
+    "baseUrl": "https://jsonplaceholder.typicode.com"
+  },
+  "operations": [
+    {
+      "id": "getUserById",
+      "request": {
+        "method": "GET",
+        "url": "/users/{{ input.id }}"
+      },
+      "response": {
+        "map": {
+          "id": "$.id",
+          "name": "$.name",
+          "email": "$.email",
+          "username": "$.username"
+        }
+      }
+    },
+    {
+      "id": "getUserPosts",
+      "request": {
+        "method": "GET",
+        "url": "/users/{{ input.userId }}/posts"
+      },
+      "response": {
+        "extract": "$[*]",
+        "map": {
+          "postId": "$.id",
+          "title": "$.title",
+          "body": "$.body"
+        }
+      }
+    },
+    {
+      "id": "getPostComments",
+      "request": {
+        "method": "GET",
+        "url": "/posts/{{ input.id }}/comments"
+      },
+      "response": {
+        "extract": "$[*]",
+        "map": {
+          "commentId": "$.id",
+          "name": "$.name",
+          "email": "$.email",
+          "body": "$.body"
+        }
+      }
+    }
+  ]
+}
