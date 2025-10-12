@@ -40,7 +40,7 @@ public class ConnectorController {
         if (!registry.contains(id)) {
             return Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "Connector not found: " + id));
         }
-        
+
         try {
             registry.register(config);
             return Mono.just("Connector " + id + " updated");

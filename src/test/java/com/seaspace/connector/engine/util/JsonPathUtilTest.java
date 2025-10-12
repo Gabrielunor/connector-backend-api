@@ -36,9 +36,9 @@ class JsonPathUtilTest {
                                 "source", "$.Source",
                                 "value", "$.Value")));
 
-        Flux<Map<String, Object>> mapped = JsonPathUtil.extractAndMap(SAMPLE_RESPONSE, null, responseMapping);
+        JsonPathUtil.Extraction extraction = JsonPathUtil.extractAndMap(SAMPLE_RESPONSE, null, responseMapping);
 
-        StepVerifier.create(mapped)
+        StepVerifier.create(toFlux(extraction))
                 .expectNextMatches(item -> {
                     if (!"Guardians of the Galaxy Vol. 2".equals(item.get("title"))) {
                         return false;
@@ -66,9 +66,9 @@ class JsonPathUtilTest {
         responseMapping.put("title", "$.Title");
         responseMapping.put("ratingSources", Map.of("extract", "$.Ratings[*].Source"));
 
-        Flux<Map<String, Object>> mapped = JsonPathUtil.extractAndMap(SAMPLE_RESPONSE, null, responseMapping);
+        JsonPathUtil.Extraction extraction = JsonPathUtil.extractAndMap(SAMPLE_RESPONSE, null, responseMapping);
 
-        StepVerifier.create(mapped)
+        StepVerifier.create(toFlux(extraction))
                 .expectNextMatches(item -> {
                     Object sources = item.get("ratingSources");
                     if (!(sources instanceof List<?> list) || list.size() != 3) {
@@ -79,5 +79,10 @@ class JsonPathUtilTest {
                             .equals(list);
                 })
                 .verifyComplete();
+    }
+
+    @SuppressWarnings("unchecked")
+    private Flux<Map<String, Object>> toFlux(JsonPathUtil.Extraction extraction) {
+        return Flux.fromIterable(extraction.items()).map(item -> (Map<String, Object>) item);
     }
 }

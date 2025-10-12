@@ -12,9 +12,9 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 @RequiredArgsConstructor
 @Slf4j
 public class MongoConfig implements CommandLineRunner {
-    
+
     private final MongoTemplate mongoTemplate;
-    
+
     @Override
     public void run(String... args) {
         try {
@@ -26,7 +26,7 @@ public class MongoConfig implements CommandLineRunner {
                 } catch (Exception e) {
                     log.debug("Index connectorId doesn't exist or already dropped: {}", e.getMessage());
                 }
-                
+
                 try {
                     mongoTemplate.getCollection("connectors").dropIndex("connectorId_active_idx");
                     log.info("Dropped old connectorId_active_idx index");

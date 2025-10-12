@@ -1,0 +1,22 @@
+{
+  "runtime": {
+    "baseUrl": "https://platform.datarisk.io/api"
+  },
+  "operations": [
+    {
+      "id": "bet",
+      "request": {
+        "method": "POST",
+        "url": "/score/bet/v1",
+        "body": {
+          "cpf": "{{ input.cpf }}"
+        }
+      },
+      "response": {
+        "map": {
+          "cpf": "$.cpf"
+        }
+      }
+    }
+  ]
+}

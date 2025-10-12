@@ -15,32 +15,33 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 @Slf4j
 public class PersistentConnectorRegistry implements ConnectorRegistry {
-    
+
     private final MongoConnectorRepository repository;
-    
+
     @Override
     public void register(ConnectorConfig config) {
         register(config, "system", "Connector registration");
     }
-    
+
     public void register(ConnectorConfig config, String user, String changeDescription) {
         String connectorId = config.getId();
         log.info("Registering/Updating connector: {}", connectorId);
 
         Optional<ConnectorDocument> existing = repository.findByConnectorIdAndActiveTrue(connectorId);
-        
+
         if (existing.isPresent()) {
             ConnectorDocument document = existing.get();
 
             if (!document.isActive()) {
-                throw new IllegalStateException("Cannot update inactive connector: " + connectorId + ". Connector must be active to be updated.");
+                throw new IllegalStateException("Cannot update inactive connector: " + connectorId
+                        + ". Connector must be active to be updated.");
             }
 
             document.setConfig(config);
             document.setUpdatedBy(user);
             document.setUpdatedAt(LocalDateTime.now());
             document.setChangeDescription(changeDescription);
-            
+
             repository.save(document);
             log.info("Updated connector: {} to version: {}", connectorId, document.getVersion());
         } else {
@@ -52,25 +53,26 @@ public class PersistentConnectorRegistry implements ConnectorRegistry {
             document.setUpdatedBy(user);
             document.setChangeDescription(changeDescription);
             document.setActive(true);
-            
+
             repository.save(document);
             log.info("Created new connector: {} with version: {}", connectorId, document.getVersion());
         }
     }
-    
+
     @Override
     public ConnectorConfig get(String connectorId) {
         log.debug("Retrieving connector: {}", connectorId);
-        return repository.findByConnectorIdAndActiveTrue(connectorId)
+        return repository
+                .findByConnectorIdAndActiveTrue(connectorId)
                 .map(ConnectorDocument::getConfig)
                 .orElse(null);
     }
-    
+
     @Override
     public boolean contains(String connectorId) {
         return repository.existsByConnectorIdAndActiveTrue(connectorId);
     }
-    
+
     @Override
     public boolean remove(String connectorId) {
         log.info("Removing connector: {}", connectorId);
@@ -86,27 +88,25 @@ public class PersistentConnectorRegistry implements ConnectorRegistry {
         }
         return false;
     }
-    
+
     public List<ConnectorConfig> getAllActive() {
-        return repository.findByActiveTrue()
-                .stream()
+        return repository.findByActiveTrue().stream()
                 .map(ConnectorDocument::getConfig)
                 .collect(Collectors.toList());
     }
-    
+
     public List<ConnectorDocument> getVersionHistory(String connectorId) {
         return repository.findByConnectorIdOrderByVersionDesc(connectorId);
     }
-    
+
     public Optional<ConnectorDocument> getConnectorDocument(String connectorId) {
         return repository.findByConnectorIdAndActiveTrue(connectorId);
     }
-    
+
     public Optional<ConnectorConfig> getVersion(String documentId) {
-        return repository.findById(documentId)
-                .map(ConnectorDocument::getConfig);
+        return repository.findById(documentId).map(ConnectorDocument::getConfig);
     }
-    
+
     public boolean hardDelete(String connectorId) {
         log.warn("Hard deleting all versions of connector: {}", connectorId);
         List<ConnectorDocument> allVersions = repository.findAllVersionsByConnectorId(connectorId);

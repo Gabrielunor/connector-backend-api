@@ -12,28 +12,32 @@ import org.springframework.data.mongodb.core.mapping.Document;
 
 @Data
 @Document(collection = "connectors")
-@CompoundIndex(name = "connectorId_active_unique_idx", def = "{'connectorId': 1, 'active': 1}", unique = true, partialFilter = "{'active': true}")
+@CompoundIndex(
+        name = "connectorId_active_unique_idx",
+        def = "{'connectorId': 1, 'active': 1}",
+        unique = true,
+        partialFilter = "{'active': true}")
 public class ConnectorDocument {
     @Id
     private String id;
 
     @Indexed(name = "connectorId_search_idx")
     private String connectorId;
-    
+
     @Version
     private Long version;
-    
+
     @CreatedDate
     private LocalDateTime createdAt;
-    
+
     @LastModifiedDate
     private LocalDateTime updatedAt;
-    
+
     private String createdBy;
     private String updatedBy;
-    
+
     private ConnectorConfig config;
-    
+
     private boolean active = true;
 
     // Audit fields

@@ -1,0 +1,19 @@
+{
+  "runtime": {
+    "baseUrl": "https://platform.io/api"
+  },
+  "operations": [
+    {
+      "id": "fetch",
+      "request": {
+        "method": "GET",
+        "url": "/records"
+      },
+      "response": {
+        "map": {
+          "identifier": "$.id"
+        }
+      }
+    }
+  ]
+}

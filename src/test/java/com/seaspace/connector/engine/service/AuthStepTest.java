@@ -118,25 +118,34 @@ class AuthStepTest {
     }
 
     private String extractBody(ClientRequest request) {
-        MockClientHttpRequest mock = new MockClientHttpRequest(request.method(), request.url());
-        BodyInserter.Context context = new BodyInserter.Context() {
-            @Override
-            public List<HttpMessageWriter<?>> messageWriters() {
-                return ExchangeStrategies.withDefaults().messageWriters();
-            }
+        try {
+            MockClientHttpRequest mock = new MockClientHttpRequest(request.method(), request.url());
+            BodyInserter.Context context = new BodyInserter.Context() {
+                @Override
+                public List<HttpMessageWriter<?>> messageWriters() {
+                    return ExchangeStrategies.withDefaults().messageWriters();
+                }
 
-            @Override
-            public Optional<ServerHttpRequest> serverRequest() {
-                return Optional.empty();
-            }
+                @Override
+                public Optional<ServerHttpRequest> serverRequest() {
+                    return Optional.empty();
+                }
 
-            @Override
-            public Map<String, Object> hints() {
-                return Map.of();
+                @Override
+                public Map<String, Object> hints() {
+                    return Map.of();
+                }
+            };
+
+            if (request.body() != null) {
+                request.body().insert(mock, context).block();
+                return mock.getBodyAsString().block();
             }
-        };
-        request.body().insert(mock, context);
-        return mock.getBodyAsString().blockOptional().orElse("");
+            return "";
+        } catch (Exception e) {
+            // Handle gracefully if body extraction fails
+            return "";
+        }
     }
 
     private static class CapturedRequest {

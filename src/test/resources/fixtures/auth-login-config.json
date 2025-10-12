@@ -1,0 +1,46 @@
+{
+  "runtime": {
+    "baseUrl": "https://api.escuelajs.co/api/v1"
+  },
+  "auth": {
+    "type": "custom-call",
+    "request": {
+      "method": "POST",
+      "url": "/auth/login",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "email": "john@mail.com",
+        "password": "changeme"
+      }
+    },
+    "response": {
+      "token": "$.access_token"
+    }
+  },
+  "operations": [
+    {
+      "id": "get",
+      "request": {
+        "method": "GET",
+        "url": "/auth/profile",
+        "headers": [
+          {
+            "name": "X-Reuse-Token",
+            "value": "{{ auth.token }}"
+          }
+        ]
+      },
+      "response": {
+        "map": {
+          "email": "$.email",
+          "name": "$.name"
+        }
+      }
+    }
+  ]
+}

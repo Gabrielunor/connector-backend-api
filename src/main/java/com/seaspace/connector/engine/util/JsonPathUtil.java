@@ -22,7 +22,8 @@ public class JsonPathUtil {
         try {
             Object document = provider.parse(json);
             ExtractedData data = resolveItems(document, extractPath);
-            List<Object> converted = data.items().stream().map(JsonPathUtil::convertValue).toList();
+            List<Object> converted =
+                    data.items().stream().map(JsonPathUtil::convertValue).toList();
             return new Extraction(converted, data.fromArray());
         } catch (Exception e) {
             throw new RuntimeException("Failed to extract response payload", e);
@@ -35,9 +36,9 @@ public class JsonPathUtil {
             return base;
         }
 
-    List<Object> mapped = base.items().stream()
-        .map(item -> (Object) applyMapping(item, mapping))
-        .toList();
+        List<Object> mapped = base.items().stream()
+                .map(item -> (Object) applyMapping(item, mapping))
+                .toList();
 
         return new Extraction(mapped, base.fromArray());
     }
