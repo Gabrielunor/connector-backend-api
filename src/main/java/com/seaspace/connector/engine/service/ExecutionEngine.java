@@ -68,7 +68,7 @@ public class ExecutionEngine {
         Map<String, Object> inputContext = new LinkedHashMap<>();
 
         if (queryParams != null && !queryParams.isEmpty()) {
-            inputContext.putAll(queryParams);
+            queryParams.forEach(inputContext::put);
         }
 
         if (body != null && !body.isEmpty()) {

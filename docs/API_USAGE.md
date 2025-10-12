@@ -8,6 +8,7 @@ This guide explains how to interact with the API Connector Engine's REST endpoin
 - [Connector Management API](#connector-management-api)
 - [Execution API](#execution-api)
 - [Context and Parameters](#context-and-parameters)
+- [Path Variables](#path-variables)
 - [Response Format](#response-format)
 - [Error Handling](#error-handling)
 
@@ -339,6 +340,112 @@ For sensitive values, use the `secrets` context:
 - `{{ secrets.clientSecret }}`
 
 **Note:** The implementation of secrets injection would need to be configured externally (environment variables, secret management system, etc.)
+
+---
+
+## Path Variables
+
+Path variables allow you to pass dynamic values directly in the URL path instead of query parameters. This is ideal for RESTful APIs where resources are identified by IDs in the URL.
+
+### How Path Variables Work
+
+1. **Configure the operation** with templates in the URL:
+```json
+{
+  "id": "getUserById",
+  "request": {
+    "method": "GET", 
+    "url": "/users/{{ input.id }}"
+  }
+}
+```
+
+2. **Call the API** with the path variable in the URL:
+```bash
+curl "http://localhost:8080/execute/myapi/getUserById/123"
+```
+
+3. **Result**: The final API call becomes `https://api.example.com/users/123`
+
+### Supported Path Variable Names
+
+The engine automatically maps path segments to generic variable names:
+
+| Position | Variable Name |
+|----------|---------------|
+| 1st      | `pathVar0`    |
+| 2nd      | `pathVar1`    |
+| 3rd      | `pathVar2`    |
+| 4th      | `pathVar3`    |
+| etc...   | `pathVar{n}`  |
+
+### Examples
+
+**Single Path Variable:**
+```json
+{
+  "id": "getUser",
+  "request": {
+    "method": "GET",
+    "url": "/users/{{ input.pathVar0 }}"
+  }
+}
+```
+Call: `GET /execute/myapi/getUser/123` → `GET /users/123`
+
+**Multiple Path Variables:**
+```json
+{
+  "id": "getUserPost", 
+  "request": {
+    "method": "GET",
+    "url": "/users/{{ input.pathVar0 }}/posts/{{ input.pathVar1 }}"
+  }
+}
+```
+Call: `GET /execute/myapi/getUserPost/123/456` → `GET /users/123/posts/456`
+
+**Path Variables + Query Parameters:**
+```json
+{
+  "id": "searchUserPosts",
+  "request": {
+    "method": "GET", 
+    "url": "/users/{{ input.pathVar0 }}/posts",
+    "query": {
+      "status": "{{ input.status }}",
+      "limit": "{{ input.limit }}"
+    }
+  }
+}
+```
+Call: `GET /execute/myapi/searchUserPosts/123?status=active&limit=10`
+Result: `GET /users/123/posts?status=active&limit=10`
+
+**Using Custom Variable Names:**
+If you prefer semantic names, use query parameters or POST body:
+```json
+{
+  "id": "getUser",
+  "request": {
+    "method": "GET",
+    "url": "/users/{{ input.userId }}"
+  }
+}
+```
+Call: `GET /execute/myapi/getUser?userId=123` → `GET /users/123`
+
+### POST with Path Variables
+
+You can also use path variables with POST requests:
+
+```bash
+curl -X POST "http://localhost:8080/execute/myapi/updateUser/123" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Updated Name", "email": "new@email.com"}'
+```
+
+The path variable `123` becomes `input.id` and the body fields are also available in `input`.
 
 ---
 

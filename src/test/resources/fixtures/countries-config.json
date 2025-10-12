@@ -1,0 +1,42 @@
+{
+  "id": "countries-api",
+  "name": "Countries API",
+  "description": "API to get information about countries",
+  "runtime": {
+    "baseUrl": "https://restcountries.com/v3.1"
+  },
+  "operations": [
+    {
+      "id": "getCountryByName",
+      "request": {
+        "method": "GET",
+        "url": "/name/{{ input.pathVar0 }}"
+      },
+      "response": {
+        "extract": "$[0]",
+        "map": {
+          "name": "$.name.common",
+          "capital": "$.capital[0]",
+          "population": "$.population",
+          "region": "$.region"
+        }
+      }
+    },
+    {
+      "id": "getCountryByCode",
+      "request": {
+        "method": "GET",
+        "url": "/alpha/{{ input.pathVar0 }}"
+      },
+      "response": {
+        "extract": "$[0]",
+        "map": {
+          "name": "$.name.common",
+          "capital": "$.capital[0]",
+          "population": "$.population",
+          "region": "$.region"
+        }
+      }
+    }
+  ]
+}
