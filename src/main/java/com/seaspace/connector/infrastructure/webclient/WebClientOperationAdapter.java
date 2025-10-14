@@ -73,7 +73,7 @@ public class WebClientOperationAdapter implements OperationExecutionPort {
     }
 
     private boolean containsAuthorizationHeader(Map<String, String> headers) {
-        return headers.keySet().stream().anyMatch(name -> "authorization".equalsIgnoreCase(name));
+        return headers.keySet().stream().anyMatch("authorization"::equalsIgnoreCase);
     }
 
     private Object resolveBody(RequestConfig config, Map<String, Object> context) {

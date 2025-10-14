@@ -84,7 +84,7 @@ public class ExecutionController {
         if (body != null) {
             allParams.putAll(body);
         }
-        pathVars.forEach(allParams::put);
+        allParams.putAll(pathVars);
         log.debug("POST with path variables for connector={} operation={} pathVars={} bodyKeys={}",
                 connectorId,
                 operationId,

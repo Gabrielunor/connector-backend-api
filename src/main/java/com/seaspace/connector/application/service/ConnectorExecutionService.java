@@ -71,7 +71,7 @@ public class ConnectorExecutionService {
         Map<String, Object> inputContext = new LinkedHashMap<>();
 
         if (queryParams != null && !queryParams.isEmpty()) {
-            queryParams.forEach(inputContext::put);
+            inputContext.putAll(queryParams);
         }
 
         if (body != null && !body.isEmpty()) {
