@@ -3,6 +3,8 @@ package com.seaspace.connector.application.controller;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Map;
+
+import com.seaspace.connector.adapter.inbound.rest.ExecutionController;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 
